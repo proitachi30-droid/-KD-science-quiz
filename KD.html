@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html>
+<head>
+   <title>Kebin's Science Quiz</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #eaf2f8;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .box {
+            background: white;
+            max-width: 550px;
+            margin: auto;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px #ccc;
+        }
+
+        h1 {
+            color: #176b87;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 7px 0;
+            border: none;
+            border-radius: 7px;
+            background: #176b87;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #104c61;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+        }
+
+        .answer {
+            background: #527f8c;
+        }
+
+        .correct {
+            background: green;
+        }
+
+        .wrong {
+            background: red;
+        }
+
+        #quiz, #result {
+            display: none;
+        }
+
+        #info {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0;
+        }
+
+        #message {
+            min-height: 25px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+
+    <h1>Science Quiz</h1>
+    <p>Test your science knowledge!</p>
+
+    <!-- Home page -->
+    <div id="home">
+
+        <h2>Choose Your Grade</h2>
+
+        <button onclick="startQuiz(8)">Grade 8 - Easy</button>
+        <button onclick="startQuiz(9)">Grade 9 - Medium</button>
+        <button onclick="startQuiz(10)">Grade 10 - Hard</button>
+
+    </div>
+
+    <!-- Quiz page -->
+    <div id="quiz">
+
+        <div id="info">
+            <span id="grade"></span>
+            <span id="timer">20s</span>
+            <span id="score">Score: 0</span>
+        </div>
+
+        <h2 id="question"></h2>
+
+        <div id="answers"></div>
+
+        <p id="message"></p>
+
+        <button id="next" onclick="nextQuestion()" style="display:none">
+            Next Question
+        </button>
+
+    </div>
+
+    <!-- Result page -->
+    <div id="result">
+
+        <h2>Quiz Finished!</h2>
+
+        <h1 id="finalScore"></h1>
+
+        <p id="finalMessage"></p>
+
+        <button onclick="goHome()">Play Again</button>
+
+    </div>
+
+</div>
+
+<script>
+
+// Questions for each grade
+const questions = {
+
+    8: [
+        ["What is the basic unit of life?", ["Atom", "Cell", "Tissue", "Organ"], 1],
+        ["Which planet is called the Red Planet?", ["Earth", "Venus", "Mars", "Jupiter"], 2],
+        ["What is the formula of water?", ["CO2", "H2O", "O2", "NaCl"], 1],
+        ["Which gas do plants absorb?", ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], 2],
+        ["What is the SI unit of force?", ["Joule", "Newton", "Watt", "Pascal"], 1],
+        ["Which organ pumps blood?", ["Lungs", "Brain", "Heart", "Kidney"], 2],
+        ["What is the boiling point of water?", ["50°C", "100°C", "150°C", "200°C"], 1],
+        ["Which vitamin do we get from sunlight?", ["Vitamin A", "Vitamin B", "Vitamin C", "Vitamin D"], 3],
+        ["Which part of a plant absorbs water?", ["Leaf", "Flower", "Root", "Fruit"], 2],
+        ["How many bones are in an adult human body?", ["106", "206", "306", "406"], 1]
+    ],
+
+    9: [
+        ["What is the SI unit of power?", ["Joule", "Newton", "Watt", "Pascal"], 2],
+        ["Which organelle is called the powerhouse of the cell?", ["Nucleus", "Mitochondria", "Ribosome", "Vacuole"], 1],
+        ["What is the formula of sulphuric acid?", ["HCl", "HNO3", "H2SO4", "NaOH"], 2],
+        ["What is the value of gravity on Earth?", ["4.9 m/s²", "9.8 m/s²", "15 m/s²", "20 m/s²"], 1],
+        ["Which blood cells fight infections?", ["Red blood cells", "White blood cells", "Platelets", "Plasma"], 1],
+        ["What is the pH of a neutral solution?", ["3", "5", "7", "10"], 2],
+        ["Which lens corrects myopia?", ["Convex", "Concave", "Cylindrical", "Plane"], 1],
+        ["What is the atomic number of carbon?", ["4", "6", "8", "12"], 1],
+        ["Which gas is released during photosynthesis?", ["Carbon dioxide", "Nitrogen", "Oxygen", "Hydrogen"], 2],
+        ["Which force opposes motion?", ["Gravity", "Friction", "Magnetism", "Buoyancy"], 1]
+    ],
+
+    10: [
+        ["What is the SI unit of resistance?", ["Volt", "Ampere", "Ohm", "Watt"], 2],
+        ["Which law explains the pressure-volume relationship?", ["Boyle's law", "Charles' law", "Newton's law", "Ohm's law"], 0],
+        ["What is the formula of glucose?", ["C6H12O6", "C2H5OH", "CH4", "CO2"], 0],
+        ["Which part of the brain controls balance?", ["Cerebrum", "Cerebellum", "Medulla", "Hypothalamus"], 1],
+        ["What is the oxidation state of oxygen in most compounds?", ["+1", "+2", "-1", "-2"], 3],
+        ["Which radiation has the shortest wavelength?", ["Radio waves", "Microwaves", "Visible light", "Gamma rays"], 3],
+        ["What is the functional unit of the kidney?", ["Neuron", "Nephron", "Alveolus", "Villus"], 1],
+        ["Which gas is mainly responsible for acid rain?", ["Oxygen", "Sulphur dioxide", "Hydrogen", "Helium"], 1],
+        ["What is the SI unit of frequency?", ["Hertz", "Newton", "Joule", "Tesla"], 0],
+        ["Which reproduction needs only one parent?", ["Sexual", "Asexual", "Cross-pollination", "Fertilization"], 1]
+    ]
+
+};
+
+// Variables
+let grade;
+let number = 0;
+let points = 0;
+let time = 20;
+let clock;
+let answered = false;
+
+// Start the quiz
+function startQuiz(selectedGrade) {
+
+    grade = selectedGrade;
+    number = 0;
+    points = 0;
+
+    document.getElementById("home").style.display = "none";
+    document.getElementById("result").style.display = "none";
+    document.getElementById("quiz").style.display = "block";
+
+    document.getElementById("grade").innerText = "Grade " + grade;
+
+    showQuestion();
+}
+
+// Show questions
+function showQuestion() {
+
+    clearInterval(clock);
+
+    answered = false;
+    time = 20;
+
+    let q = questions[grade][number];
+
+    document.getElementById("question").innerText =
+        (number + 1) + ". " + q[0];
+
+    document.getElementById("answers").innerHTML = "";
+    document.getElementById("message").innerText = "";
+    document.getElementById("next").style.display = "none";
+
+    document.getElementById("score").innerText = "Score: " + points;
+    document.getElementById("timer").innerText = time + "s";
+
+    // Make answer buttons
+    for (let i = 0; i < q[1].length; i++) {
+
+        let button = document.createElement("button");
+
+        button.className = "answer";
+        button.innerText = String.fromCharCode(65 + i) + ". " + q[1][i];
+
+        button.onclick = function() {
+            checkAnswer(i, button);
+        };
+
+        document.getElementById("answers").appendChild(button);
+    }
+
+    // Timer
+    clock = setInterval(function() {
+
+        time--;
+
+        document.getElementById("timer").innerText = time + "s";
+
+        if (time === 0) {
+
+            clearInterval(clock);
+            answered = true;
+
+            document.getElementById("message").innerText = "Time is up!";
+
+            showCorrectAnswer();
+
+            document.getElementById("next").style.display = "block";
+        }
+
+    }, 1000);
+}
+
+// Check answer
+function checkAnswer(choice, button) {
+
+    if (answered) return;
+
+    answered = true;
+
+    clearInterval(clock);
+
+    let correct = questions[grade][number][2];
+
+    if (choice === correct) {
+
+        points++;
+
+        button.className = "correct";
+
+        document.getElementById("message").innerText = "Correct answer!";
+
+    } else {
+
+        button.className = "wrong";
+
+        document.getElementById("message").innerText = "Wrong answer!";
+    }
+
+    document.getElementById("score").innerText = "Score: " + points;
+
+    showCorrectAnswer();
+
+    document.getElementById("next").style.display = "block";
+}
+
+// Show the correct answer
+function showCorrectAnswer() {
+
+    let correct = questions[grade][number][2];
+
+    let buttons = document.getElementById("answers").children;
+
+    for (let i = 0; i < buttons.length; i++) {
+
+        buttons[i].disabled = true;
+
+        if (i === correct) {
+            buttons[i].className = "correct";
+        }
+    }
+}
+
+// Next question
+function nextQuestion() {
+
+    number++;
+
+    if (number < questions[grade].length) {
+
+        showQuestion();
+
+    } else {
+
+        finishQuiz();
+    }
+}
+
+// Finish quiz
+function finishQuiz() {
+
+    clearInterval(clock);
+
+    document.getElementById("quiz").style.display = "none";
+    document.getElementById("result").style.display = "block";
+
+    document.getElementById("finalScore").innerText = points + " / 10";
+
+    if (points >= 9) {
+
+        document.getElementById("finalMessage").innerText = "Excellent work!";
+
+    } else if (points >= 7) {
+
+        document.getElementById("finalMessage").innerText = "Great job!";
+
+    } else if (points >= 5) {
+
+        document.getElementById("finalMessage").innerText = "Good effort. Keep practising!";
+
+    } else {
+
+        document.getElementById("finalMessage").innerText = "Keep learning and try again!";
+    }
+}
+
+// Go back to home
+function goHome() {
+
+    clearInterval(clock);
+
+    document.getElementById("result").style.display = "none";
+    document.getElementById("home").style.display = "block";
+}
+
+</script>
+
+</body>
+</html>
